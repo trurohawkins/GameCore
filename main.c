@@ -27,7 +27,8 @@ int main() {
 	menu->pos[1] = 0.5f;
 	Button *butt = getButton(menu, 1, 1);
 	TextBox *tBox = getTextBox(butt->textBox);
-	memcpy(tBox->string, "fish", 5);
+	fillText(tBox->text, "fish");
+	//memcpy(tBox->text->string, "fish", 5);
 	butt->func = &exitGame;
 	renderMenu = menu;
 	Player *god = addPlayer(menu);

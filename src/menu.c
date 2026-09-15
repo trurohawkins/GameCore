@@ -106,10 +106,13 @@ Graph *getGraph(Menu *m, int xp, int yp) {
 	return cur;
 }
 
+//should check if running, only do this if not running
+//   otherwsie send render command
 void nameButton(Button *butt, char *name) {
 	TextBox *tBox = getTextBox(butt->textBox);
 	if (tBox) {
-		memcpy(tBox->string, name, strlen(name));
+		fillText(tBox->text, name);
+		//memcpy(tBox->text->string, name, strlen(name));
 	}
 }
 
