@@ -1,0 +1,58 @@
+Text based maze game
+move through maze
+other players are moving through the maze too
+2 player
+
+MAINMENU
+	PLAY
+		MAZE
+			Menu Graph
+				Room
+					TextBox
+			Generation
+			Rendering
+				Screen
+					Room
+					Action
+	CONTROLS
+		
+PLAYER
+	Controls
+		up, down, left, right
+			add force to body in that direction
+		accept
+			click through menu
+		start
+			if menu
+				close
+			else
+				if menu avaiable
+					open
+				else
+					go back / exit
+	Character
+		ACTOR
+			BODY
+				Pos
+			ACTIONLIST
+				Think
+					process input
+				Move
+					Speed
+					Direction
+				Look
+					View <--< Screen
+
+AI
+	Character
+		Body
+			Pos
+		ACTIONLIST
+			Think
+				choose direction
+			Move
+				Speed
+				Direction
+		
+
+

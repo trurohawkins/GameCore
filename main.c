@@ -4,6 +4,7 @@
 bool runGraphics = true;
 
 #include "controlMenu.c"
+#include "game/maze.c"
 
 int main() {
 	srand(time(NULL));
@@ -20,8 +21,8 @@ int main() {
 	if (runGraphics > 0) {
 		 outputThread = createThread(outputLoop, NULL, false);
 	}
-	
-	Menu *menu = makeMenu(2, 3, 12, 5);
+	/*
+	Menu *menu = makeMenu(2, 2, 12, 5);
 	setMenuSpacing(menu, 20, 10);
 	menu->pos[0] = 0.5f;
 	menu->pos[1] = 0.5f;
@@ -32,6 +33,11 @@ int main() {
 	butt->func = &exitGame;
 	renderMenu = menu;
 	Player *god = addPlayer(menu);
+	*/
+	Maze *maze = makeMaze();
+	renderMenu = maze->map;
+	Player *god = addPlayer(maze->map);
+
 	addControl(god, "K0W", pressUp);
 	addControl(god, "K0A", pressLeft);
 	addControl(god, "K0S", pressDown);
@@ -50,6 +56,7 @@ int main() {
 	if (runGraphics > 0) {
 		exitScreen();
 	}
-	deleteMenu(menu);
+	//deleteMenu(menu);
+	freeMaze(maze);
 	return 0;
 }

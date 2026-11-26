@@ -1,31 +1,71 @@
 #include "menu.h"
 
+Menu *initMenu() {
+	Menu *menu = calloc(1, sizeof(Menu));
+	menu->butts = 0;//calloc(1, sizeof(Graph));
+	return menu;
+}
+
+Graph *addNode(Menu **m, Graph **start, int dir, void *data) {
+	Menu *menu = *m;
+	if (!start) {
+		// set root of menu
+		Graph * poo = menu->butts;
+		menu->butts = makeGraph(4);
+		menu->butts->data = data;
+		return menu->butts;
+	} else if (dir >= 0 && dir < 4) {
+		Graph *newNode = makeGraph(4);
+		connectNodes(start, &newNode, dir);
+		newNode->data = data;
+		return newNode;
+	}
+}
+
+bool connectNodes(Graph **start, Graph **end, int dir) {
+	int neigh = (*start)->maxNeighbors;
+	if (neigh == (*end)->maxNeighbors) {
+		if (dir >= 0 && dir < neigh) {
+			(*start)->neighbors[dir] = *end;
+			(*end)->neighbors[(dir + (neigh / 2)) % neigh] = *start;
+			return true;
+		}
+	}
+	return false;
+}
+
 Menu *makeMenu(int columns, int rows, int boxX, int boxY) {
-	Graph *butts = calloc(columns * rows, sizeof(Graph));
+	Graph *butts[columns * rows];// = calloc(columns * rows, sizeof(Graph));
 	for (int x = 0; x < columns; x++) {
 		for (int y = 0; y < rows; y++) {
-			Graph *cur = &butts[(y * columns) + x];
+			//Graph *cur = butts[(y * columns) + x];
 			Button *butt = calloc(1, sizeof(Button));
 			butt->textBox = createTextBox(boxX, boxY, "");
 			butt->pos[0] = x;// * spacingX;
 			butt->pos[1] = y;// * spacingY;
+			Graph *cur = makeGraph(4);
 			cur->data = butt;
-			cur->neighbors = calloc(4, sizeof(Graph*));
-			cur->maxNeighbors = 4;
-			for (int i = 0; i < 4; i++) {
-				int *d = getDir4(i);
-				int xp = ((x + d[0]) % columns + columns) % columns;
-				int yp = ((y + d[1] % rows + rows) % rows);
-				//int pos[2] = {(x + d[0]) % columns, (y + d[1]) % rows};
-				if (xp >= 0 && yp >= 0 && xp < columns && yp < rows) {
-					cur->neighbors[i] = &butts[(yp * columns) + xp];
-				}
+			butts[(y * columns) + x] = cur;
+		}
+	}
+	for (int i = 0; i < columns * rows; i++) {
+		Graph *cur = butts[i];
+		Button *butt = cur->data;
+		int x = butt->pos[0];
+		int y = butt->pos[1];
+		for (int j = 0; j < 4; j++) {
+			int *d = getDir4(j);
+			int xp = ((x + d[0]) % columns + columns) % columns;
+			int yp = ((y + d[1] % rows + rows) % rows);
+			//int pos[2] = {(x + d[0]) % columns, (y + d[1]) % rows};
+			if (xp >= 0 && yp >= 0 && xp < columns && yp < rows) {
+				cur->neighbors[j] = butts[(yp * columns) + xp];
 			}
 		}
 	}
 	Menu *menu = calloc(1, sizeof(Menu));
-	menu->butts = butts;
-	menu->selected = butts;
+	menu->butts = butts[0];
+	menu->selected = butts[0];
 	menu->spacing[0] = boxX + 3;
 	menu->spacing[1] = boxY + 3;
 	Button *b = menu->selected->data;
@@ -117,12 +157,15 @@ void nameButton(Button *butt, char *name) {
 }
 
 void addMenu(Menu *m) {
-	drawGraph(m->butts, m, m->pos[0] * screenX, m->pos[1] * screenY, m->butts->lastVisit + 1);
+	if (m->butts) {
+		drawGraph(m->butts, m, m->pos[0] * screenX, m->pos[1] * screenY, m->butts->lastVisit + 1);
+	}
 }
 
 void deleteMenu(Menu *m) {
-	freeGraph(m->butts, m->butts->lastVisit + 1);
-	free(m->butts);
+	if (m->butts) {
+		freeGraph(m->butts, m->butts->lastVisit + 1);
+	}
 	free(m);
 }
 
@@ -165,9 +208,22 @@ void freeGraph(Graph *g, int visit) {
 	}
 	g->lastVisit = visit;
 	for (int i = 0; i < g->maxNeighbors; i++) {
-		freeGraph(g->neighbors[i], visit);
+		if (g->neighbors[i]) {
+			Graph *neighbor = g->neighbors[i];
+			freeGraph(neighbor, visit);
+		}
 	}
-	//freeGraphPoint(g);
 	free(g->data);
+	for (int i = 0; i < g->maxNeighbors; i++) {
+		if (g->neighbors[i]) {
+			Graph *neighbor = g->neighbors[i];
+			for (int k = 0; k < neighbor->maxNeighbors; k++) {
+				if (neighbor->neighbors[k] == g) {
+					neighbor->neighbors[k] = 0;
+				}
+			}
+		}
+	}
 	free(g->neighbors);
+	free(g);
 }

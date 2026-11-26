@@ -1,4 +1,4 @@
-TARGET = game
+TARGET = maze
 
 LIBDIR = lib/
 INCDIR = include/
@@ -46,7 +46,7 @@ prod: LDFLAGS += $(PROD_LDFLAGS)
 prod: $(TARGET)
 
 # Linking
-$(TARGET): $(RENDERLIB)lib$(RENDERER).a $(RENDERINC)$(RENDERER).h $(INCDIR)GameCore.h $(LIBDIR)libGameCore.a $(OIBINC)OIB.h $(OIBLIB)libOIB.a $(MOLTNLIB)libMoltnCore.a $(MOLTNINC)MoltnCore.h $(HELPERLIB)libHelper.a  $(HELPERINC)helper.h main.o  
+$(TARGET): $(RENDERLIB)lib$(RENDERER).a $(RENDERINC)$(RENDERER).h $(INCDIR)GameCore.h $(LIBDIR)libGameCore.a $(OIBINC)OIB.h $(OIBLIB)libOIB.a $(MOLTNLIB)libMoltnCore.a $(MOLTNINC)MoltnCore.h $(HELPERLIB)libHelper.a  $(HELPERINC)helper.h main.o
 	gcc main.o -o $@ $(LDFLAGS) $(LIBDIR)libGameCore.a -L$(RENDERLIB) -l$(RENDERER) -L$(OIBLIB) -lOIB -L$(MOLTNLIB) -lMoltnCore -L$(HELPERLIB) -lHelper -lm
 
 $(RENDERLIB)lib$(RENDERER).a:
@@ -66,7 +66,7 @@ $(LIBDIR)libGameCore.a: game.o timeWizard.o player.o inputMap.o actor.o menu.o |
 	ar rs $@ $^
 
 # Compiling
-main.o: main.c controlMenu.c
+main.o: main.c controlMenu.c game/maze.c game/maze.h
 	gcc $(CFLAGS) -c main.c -o $@
 
 #GAME

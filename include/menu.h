@@ -6,9 +6,7 @@
 typedef struct {
 	int textBox;
 	int pos[2];
-
 	void (*func)(void);
-
 	bool selected;
 } Button;
 
@@ -18,6 +16,10 @@ typedef struct {
 	float pos[2]; // 0 - 1
 	int spacing[2];
 } Menu;
+
+Menu *initMenu();
+Graph *addNode(Menu **m, Graph **start, int dir, void *data);
+bool connectNodes(Graph **start, Graph **end, int dir);
 
 Menu *makeMenu(int columns, int rows, int boxX, int boxY);
 void setMenuSpacing(Menu *m, int spacingX, int spacingY);
