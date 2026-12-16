@@ -1,8 +1,10 @@
 TARGET = maze
+.DEFAULT_GOAL := dev
 
 LIBDIR = lib/
 INCDIR = include/
 SRCDIR = src/
+OBJDIR = build/
 
 RENDERER = TUI
 RENDERDIR = ../$(RENDERER)/
@@ -13,9 +15,9 @@ HELPERDIR = ../HelperFuncs/
 HELPERINC = $(HELPERDIR)include/
 HELPERLIB = $(HELPERDIR)lib/
 
-MOLTNDIR = ../MOLTN/
-MOLTNINC = $(MOLTNDIR)include/
-MOLTNLIB = $(MOLTNDIR)lib/
+COREDIR = ../MOLTN/
+COREINC = $(COREDIR)include/
+CORELIB = $(COREDIR)lib/
 
 OIBDIR = ../OIB/
 OIBINC = $(OIBDIR)include/
@@ -30,7 +32,7 @@ TSAN_LDFLAGS = -fsanitize=thread
 PROD_CFLAGS = -O2
 PROD_LDFLAGS =
 
-CFLAGS = -MMD -MP -I$(HELPERINC) -I$(MOLTNINC) -I$(OIBINC) -I$(RENDERINC) -I$(INCDIR) -I$(SRCDIR)
+CFLAGS = -MMD -MP -I$(HELPERINC) -I$(COREINC) -I$(OIBINC) -I$(RENDERINC) -I$(INCDIR) -I$(SRCDIR)
 LDFLAGS =
 
 dev: CFLAGS += $(DEV_CFLAGS)
@@ -46,57 +48,68 @@ prod: LDFLAGS += $(PROD_LDFLAGS)
 prod: $(TARGET)
 
 # Linking
-$(TARGET): $(RENDERLIB)lib$(RENDERER).a $(RENDERINC)$(RENDERER).h $(INCDIR)GameCore.h $(LIBDIR)libGameCore.a $(OIBINC)OIB.h $(OIBLIB)libOIB.a $(MOLTNLIB)libMoltnCore.a $(MOLTNINC)MoltnCore.h $(HELPERLIB)libHelper.a  $(HELPERINC)helper.h main.o
-	gcc main.o -o $@ $(LDFLAGS) $(LIBDIR)libGameCore.a -L$(RENDERLIB) -l$(RENDERER) -L$(OIBLIB) -lOIB -L$(MOLTNLIB) -lMoltnCore -L$(HELPERLIB) -lHelper -lm
+$(TARGET): renderer core $(RENDERLIB)lib$(RENDERER).a $(RENDERINC)$(RENDERER).h $(INCDIR)GameCore.h $(LIBDIR)libGameCore.a $(OIBINC)OIB.h $(OIBLIB)libOIB.a $(CORELIB)libMoltnCore.a $(COREINC)MoltnCore.h $(HELPERLIB)libHelper.a  $(HELPERINC)helper.h $(OBJDIR)main.o
+	gcc main.o -o $@ $(LDFLAGS) $(LIBDIR)libGameCore.a -L$(RENDERLIB) -l$(RENDERER) -L$(OIBLIB) -lOIB -L$(CORELIB) -lMoltnCore -L$(HELPERLIB) -lHelper -lm
 
-$(RENDERLIB)lib$(RENDERER).a:
+core:
+	$(MAKE) -C $(COREDIR)
+
+$(CORELIB)libMoltnCore.a: core
+
+renderer:
 	$(MAKE) -C $(RENDERDIR)
 
-$(HELPERLIB)libHelper.a:
-	$(MAKE) -C $(HELPERDIR)
-
-$(MOLTNLIB)libMoltnCore.a:
-	$(MAKE) -C $(MOLTNDIR)
+$(RENDERLIB)lib$(RENDERER).a: renderer
 
 $(OIBLIB)libOIB.a:
 	$(MAKE) -C $(OIBDIR)
 
 # Static lib
-$(LIBDIR)libGameCore.a: game.o timeWizard.o player.o inputMap.o actor.o menu.o | $(LIBDIR)
+$(LIBDIR)libGameCore.a: $(OBJDIR)game.o $(OBJDIR)timeWizard.o $(OBJDIR)player.o $(OBJDIR)inputMap.o $(OBJDIR)actor.o $(OBJDIR)menu.o | core renderer $(LIBDIR)
 	ar rs $@ $^
 
 # Compiling
-main.o: main.c controlMenu.c game/maze.c game/maze.h
+$(OBJDIR)main.o: main.c controlMenu.c game/maze.c game/maze.h | $(OBJDIR) 
 	gcc $(CFLAGS) -c main.c -o $@
 
 #GAME
-game.o: $(SRCDIR)game.c $(INCDIR)game.h
+$(OBJDIR)game.o: $(SRCDIR)game.c $(INCDIR)game.h | $(OBJDIR) 
 	gcc $(CFLAGS) -c $< -o $@
 
-timeWizard.o: $(SRCDIR)timeWizard.c $(INCDIR)timeWizard.h
+$(OBJDIR)timeWizard.o: $(SRCDIR)timeWizard.c $(INCDIR)timeWizard.h | $(OBJDIR) 
 	gcc $(CFLAGS) -c $< -o $@
 
-player.o: $(SRCDIR)player.c $(INCDIR)player.h $(SRCDIR)playerManager.c $(INCDIR)playerManager.h
+$(OBJDIR)player.o: $(SRCDIR)player.c $(INCDIR)player.h $(SRCDIR)playerManager.c $(INCDIR)playerManager.h | $(OBJDIR) 
 	gcc $(CFLAGS) -c $< -o $@
 
-inputMap.o: $(SRCDIR)inputMap.c $(INCDIR)inputMap.h
+$(OBJDIR)inputMap.o: $(SRCDIR)inputMap.c $(INCDIR)inputMap.h | $(OBJDIR) 
 	gcc $(CFLAGS) -c $< -o $@
 
-actor.o: $(SRCDIR)actor.c $(INCDIR)actor.h $(SRCDIR)actorList.c $(INCDIR)actorList.h
+$(OBJDIR)actor.o: $(SRCDIR)actor.c $(INCDIR)actor.h $(SRCDIR)actorList.c $(INCDIR)actorList.h | $(OBJDIR) 
 	gcc $(CFLAGS) -c $< -o $@
 
-menu.o: $(SRCDIR)menu.c $(INCDIR)menu.h
+$(OBJDIR)menu.o: $(SRCDIR)menu.c $(INCDIR)menu.h | $(OBJDIR) 
 	gcc $(CFLAGS) -c $< -o $@
+
+# Directories
+$(OBJDIR):
+	mkdir -p $(OBJDIR)
 
 $(LIBDIR):
 	mkdir -p $(LIBDIR)
 
 # tools
 clean:
-	rm -f *.o *.d
+	rm -rf $(OBJDIR)
+	$(MAKE) -C $(COREDIR) clean
+	$(MAKE) -C $(RENDERDIR) clean
 
-fclean:
-	rm -f $(TARGET) *.o *.d $(LIBDIR)libGameCore.a 
+fclean: clean
+	rm -f $(TARGET) $(LIBDIR)libGameCore.a 
+	$(MAKE) -C $(COREDIR) fclean
+	$(MAKE) -C $(RENDERDIR) fclean
 
 # merges .d files into dependency graph
--include *.d
+-include $(wildcard $(OBJDIR)*.d)
+
+.PHONY: clean fclean dev tsan prod core renderer

@@ -9,10 +9,27 @@
 #include "actor.h"
 #include "actorList.h"
 #include "menu.h"
+/*
+PollSystem gamePoll = {
+	.pfd = -1,
+	.handler = {
+		.fd = -1,
+	},
+};
+*/
 
 PollHandler gameTimer = {
 	.fd = -1
-};	
+};
+
+Subsystem gameSystem = {
+	.name = "GAME",
+	.mode = SUBSYSTEM_MODE_MANUAL,
+
+	.init = initGame,
+	.update = updateGame,
+	.exit = exitGame,
+};
 
 TimeWizard gameWiz;
 int ticksPerSecond = 60;
@@ -28,11 +45,18 @@ linkedList *renderFuncs = 0;
 void (*resizeScreen)(int, int) = 0;
 void (*pauseFunc)(bool) = 0;
 
-bool initGame() {
-	initPollSystem(&gamePoll, &receiveEvent);
+void initGameCore() {
+	registerSubsystem(&gameSystem);
+}
+
+bool initGame(Subsystem *sys) {
+	sys->userData = calloc(1, sizeof(PollSystem));
+	initPollSystem(sys->userData, &receiveEvent);
+	PollSystem *gamePoll = sys->userData;
+	setCurProcess(gamePoll->handler.fd);
 
 	initTimerFd(&gameTimer, ticksPerSecond, &gameSimulation);
-	addFdToPoll(&gameTimer, gamePoll.pfd);
+	addFdToPoll(&gameTimer, gamePoll->pfd);
 
 	initTimeWizard(&gameWiz, ticksPerSecond);
 
@@ -41,6 +65,15 @@ bool initGame() {
 
 	return true;
 }
+
+void *updateGame(void *s) {
+	Subsystem *sys = s;
+	if (!atomic_load_explicit(&sys->stopRequest, memory_order_acquire)) {
+		runPolls(sys->userData, 16, -1);
+	}
+	return NULL;
+}
+/*
 
 void *runGame(void *data) {
 	pthread_setname_np(pthread_self(), "Game");
@@ -54,12 +87,13 @@ void exitGame() {
 	gameRunning = false;
 	exitCoreLoop();
 }
+*/
 
-void closeGame() {
+void exitGame(Subsystem *game) {
 	if (gameTimer.fd != -1) {
 		close (gameTimer.fd);
 	}
-	closePoll(gamePoll);
+	closePoll(game->userData);
 	freePlayerManager();
 	deleteActorLists();
 }
@@ -68,7 +102,7 @@ void setNewRender() {
 	renderNewShot = true;
 }
 
-void gameSimulation() {
+void gameSimulation(PollHandler *handler) {
 	// used for draining fd
 	uint64_t drain;
 	if (read(gameTimer.fd, &drain, sizeof(drain)) == -1) {
@@ -101,10 +135,10 @@ void addRenderFunction(void (*func)(void)) {
 	addToList(&renderFuncs, func);
 }
 
-void receiveEvent() {
+void receiveEvent(PollHandler *gameHandler) {
 	// drain event fd
 	uint64_t count;
-	if (read(gamePoll.handler.fd, &count, sizeof(count)) == -1) {
+	if (read(gameHandler->fd, &count, sizeof(count)) == -1) {
 		perror("read event fd");
 		return;
 	}
@@ -116,7 +150,8 @@ void receiveEvent() {
 			KeyEvent ke;
 			memcpy(&ke, se.data, se.size);
 			if (ke.key == 27 && ke.val == 1 && quickExit) {
-				exitGame();
+				//exitGame();
+				exitCoreLoop();
 			} else {
 				// sends input to player manager
 				makeKeyInput(ke.key, ke.val);
@@ -134,7 +169,6 @@ void receiveEvent() {
 	}
 }
 
-
 void toggleGamePause() {
 	setGamePause(!paused);
 }
@@ -149,4 +183,3 @@ void setGamePause(bool state) {
 bool getPaused() {
 	return paused;
 }
-
