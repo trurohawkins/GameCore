@@ -156,7 +156,7 @@ void receiveEvent(PollHandler *handler) {
 		if (se.type == STDIN_FILENO) {
 			KeyEvent ke;
 			memcpy(&ke, se.data, se.size);
-			if (!checkQuickExit(ke) {
+			if (!checkQuickExit(ke)) {
 				// sends input to player manager
 				makeKeyInput(ke.key, ke.val);
 			}
