@@ -34,6 +34,9 @@ void removePlayer(Player *p) {
 }
 
 void processInput(inpReceived ir) {
+	if (!PM) {
+		return;
+	}
 	char *inp = ir.input;
 	//printf("input: %s\n", inp);
 	linkedList *curPlayer = PM->playerList;

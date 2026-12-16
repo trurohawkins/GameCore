@@ -1,7 +1,7 @@
 #include "GameCore.h"
 #include "TUI.h"
 
-bool runGraphics = true;
+bool runGraphics = false;//true;
 
 #include "controlMenu.c"
 #include "game/maze.c"
@@ -9,13 +9,13 @@ bool runGraphics = true;
 int main() {
 	srand(time(NULL));
 	initDirections();
-	initCore();
+	initCore(receiveEvent);
 	initGameCore();
 	initTermInput();
 	if (runGraphics) {
 		initScreen();
 	}
-	addRenderFunction(renderButts);
+	//addRenderFunction(renderButts);
 	/*
 	pthread_t gameThread = createThread(runGame, NULL, false);
 	pthread_t outputThread = 0;
@@ -50,7 +50,6 @@ int main() {
 	*/
 	while (checkRunning()) {
 		updateCore();
-		updateSubsystems();
 	}
 
 	/*

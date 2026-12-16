@@ -49,7 +49,7 @@ prod: $(TARGET)
 
 # Linking
 $(TARGET): renderer core $(RENDERLIB)lib$(RENDERER).a $(RENDERINC)$(RENDERER).h $(INCDIR)GameCore.h $(LIBDIR)libGameCore.a $(OIBINC)OIB.h $(OIBLIB)libOIB.a $(CORELIB)libMoltnCore.a $(COREINC)MoltnCore.h $(HELPERLIB)libHelper.a  $(HELPERINC)helper.h $(OBJDIR)main.o
-	gcc main.o -o $@ $(LDFLAGS) $(LIBDIR)libGameCore.a -L$(RENDERLIB) -l$(RENDERER) -L$(OIBLIB) -lOIB -L$(CORELIB) -lMoltnCore -L$(HELPERLIB) -lHelper -lm
+	gcc $(OBJDIR)main.o -o $@ $(LDFLAGS) $(LIBDIR)libGameCore.a -L$(RENDERLIB) -l$(RENDERER) -L$(OIBLIB) -lOIB -L$(CORELIB) -lMoltnCore -L$(HELPERLIB) -lHelper -lm
 
 core:
 	$(MAKE) -C $(COREDIR)
