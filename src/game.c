@@ -9,14 +9,6 @@
 #include "actor.h"
 #include "actorList.h"
 #include "menu.h"
-/*
-PollSystem gamePoll = {
-	.pfd = -1,
-	.handler = {
-		.fd = -1,
-	},
-};
-*/
 
 PollHandler gameTimer = {
 	.fd = -1
